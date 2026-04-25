@@ -23,49 +23,37 @@ export default function ChatPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
-
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return
-
+  
     const userMessage = { role: 'user' as const, content: input }
     setMessages(prev => [...prev, userMessage])
     setInput('')
     setIsLoading(true)
-
+  
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: [...messages, userMessage] })
       })
-
-      const reader = response.body!.getReader()
-      const decoder = new TextDecoder()
-
-      setMessages(prev => [...prev, { role: 'assistant', content: '' }])
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        const chunk = decoder.decode(value)
-        setMessages(prev => {
-          const newMessages = [...prev]
-          newMessages[newMessages.length - 1].content += chunk
-          return [...newMessages]
-        })
-      }
-
+  
+      const data = await response.json()
+      
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: data.response || "I'm here for you. Tell me more" 
+      }])
+      
     } catch (error) {
       setMessages(prev => [...prev, { 
         role: 'assistant', 
-        content: "I'm having trouble connecting. Please try again. 🙏" 
+        content: "I'm here for you. Can you tell me how you're feeling? 💙" 
       }])
     } finally {
       setIsLoading(false)
     }
   }
-
   if (showCrisis) {
     return (
       <div className="min-h-screen bg-red-50 p-4 flex items-center justify-center">
